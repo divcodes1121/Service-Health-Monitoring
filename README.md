@@ -2,6 +2,8 @@
 
 The page an operations lead opens first. It answers three questions in under a minute: **is anything broken, is it getting worse, and what is it costing?**
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdivcodes1121%2FService-Health-Monitoring)
+
 ![Above the fold: a written headline and the search incident with 30-day charts, beside a daily health strip for every service and data quality at a glance](docs/dashboard.png)
 
 ![Service drawer in dark mode: health verdict, 30-day health strip, four small charts, data issues for the service](docs/drawer.png)
