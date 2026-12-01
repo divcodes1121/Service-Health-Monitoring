@@ -4,6 +4,11 @@
   "description": "A morning dashboard for an operations lead: what is broken, what is getting worse, and what it costs.",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/divcodes1121/Service-Health-Monitoring.git"
+  },
+  "homepage": "https://github.com/divcodes1121/Service-Health-Monitoring#readme",
   "engines": {
     "node": ">=18.17"
   },
