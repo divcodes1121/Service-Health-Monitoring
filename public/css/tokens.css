@@ -1,0 +1,235 @@
+/* Design tokens.
+   Organised the way Style Dictionary organises them: primitives (raw values)
+   → semantic tokens (what a value is *for*) → components (app.css), which use
+   only semantic tokens. Changing the theme means changing this file only.
+
+   Sources:
+   - Spacing and type steps follow Tailwind's 4px scale.
+   - Neutrals are warm "stone" greys, mostly neutral with one near-black ink
+     (Taste Skill).
+   - Motion curves and durations come from Emil Kowalski's design-engineering
+     skills.
+   - Chart series and status colours are the validated, colour-blind-safe
+     palette; do not edit them by eye. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* 1. Primitives ------------------------------------------------------------- */
+:root {
+  --stone-0: #ffffff;
+  --stone-50: #fafaf9;
+  --stone-100: #f4f4f2;
+  --stone-150: #ededeb;
+  --stone-200: #e4e3e0;
+  --stone-300: #d3d2ce;
+  --stone-400: #a9a7a1;
+  --stone-500: #77756f;
+  --stone-600: #5c5a55;
+  --stone-700: #45433f;
+  --stone-800: #2b2a27;
+  --stone-850: #1f1e1c;
+  --stone-900: #181716;
+  --stone-925: #141413;
+  --stone-950: #0e0e0d;
+
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+
+  /* Status: fixed meaning, always paired with an icon and a label. */
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Type scale. Nothing under 12px; 12px is for axis ticks and kbd only. */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 21px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.55;
+  --tracking-display: -0.035em;
+  --tracking-tight: -0.015em;
+
+  /* Spacing (4px base). */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radius ladder after Geist "materials": controls 6px, panels, menus and
+     modals 12px, full-screen sheets 16px. */
+  --radius-xs: 4px;
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  /* Motion. Ease-out for anything entering or responding. Never ease-in on
+     UI: it delays the first frame of feedback. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 120ms;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --duration-drawer: 420ms;
+  --duration-toast: 400ms;
+
+  --container: 1240px;
+}
+
+/* 2. Semantic tokens, light (default) ------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  --bg: var(--stone-50);
+  --surface: var(--stone-0);
+  --surface-raised: var(--stone-0);
+  --surface-muted: var(--stone-100);
+  --surface-hover: rgba(24, 23, 22, 0.045);
+  --surface-active: rgba(24, 23, 22, 0.08);
+
+  --ink: var(--stone-900);
+  --ink-muted: var(--stone-600); /* 6.9:1 on white */
+  --ink-subtle: var(--stone-500); /* 4.6:1 on white: placeholders, meta */
+
+  --line: rgba(24, 23, 22, 0.11);
+  --line-strong: rgba(24, 23, 22, 0.2);
+
+  --accent: var(--blue-600);
+  --ring: var(--blue-600);
+  --primary-bg: var(--stone-900);
+  --primary-ink: var(--stone-0);
+
+  --good-ink: #15803d;
+  --bad-ink: #b42318;
+  --warn-ink: #9a5b05;
+
+  --critical-surface: color-mix(in srgb, var(--status-critical) 4.5%, var(--surface));
+  --critical-line: color-mix(in srgb, var(--status-critical) 32%, var(--line));
+  --critical-ink-muted: color-mix(in srgb, var(--status-critical) 30%, var(--ink-muted));
+  --critical-chip: color-mix(in srgb, var(--status-critical) 11%, transparent);
+  --warning-surface: color-mix(in srgb, var(--status-warning) 7%, var(--surface));
+  --warning-line: color-mix(in srgb, var(--status-warning) 45%, var(--line));
+  --warning-ink-muted: color-mix(in srgb, #9a5b05 35%, var(--ink-muted));
+  --warning-chip: color-mix(in srgb, var(--status-warning) 18%, transparent);
+  --good-chip: color-mix(in srgb, var(--status-good) 11%, transparent);
+
+  --shadow-xs: 0 1px 2px rgba(24, 23, 22, 0.05);
+  --shadow-pop: 0 16px 40px -12px rgba(24, 23, 22, 0.22), 0 4px 10px -4px rgba(24, 23, 22, 0.08);
+  --shadow-drawer: -24px 0 60px -20px rgba(24, 23, 22, 0.22);
+  --overlay: rgba(14, 14, 13, 0.28);
+
+  --chart-grid: var(--stone-150);
+  --chart-axis: var(--stone-300);
+  --chart-weekend: rgba(24, 23, 22, 0.028);
+  --chart-band: color-mix(in srgb, var(--status-critical) 6%, transparent);
+  --deemph: #cbc9c4;
+
+  /* Health strip: normal days stay neutral, so only problems carry colour. */
+  --tracker-normal: color-mix(in srgb, var(--ink) 10%, var(--surface));
+  --tracker-elevated: var(--status-warning);
+  --tracker-critical: var(--status-critical);
+  --tracker-missing-stripe: color-mix(in srgb, var(--ink) 16%, transparent);
+
+  /* Categorical series: assigned to services alphabetically, never by rank. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+/* 3. Semantic tokens, dark. Its own steps, not an automatic inversion. Set by
+      the inline script in index.html before first paint (system, light or dark). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: var(--stone-950);
+  --surface: var(--stone-925);
+  --surface-raised: #1b1b19;
+  --surface-muted: #1d1d1b;
+  --surface-hover: rgba(255, 255, 250, 0.045);
+  --surface-active: rgba(255, 255, 250, 0.08);
+
+  --ink: #ededeb;
+  --ink-muted: #a4a29c; /* 7.5:1 on surface */
+  --ink-subtle: #8a8882; /* 5:1 on surface */
+
+  --line: rgba(255, 255, 250, 0.09);
+  --line-strong: rgba(255, 255, 250, 0.16);
+
+  --accent: var(--blue-500);
+  --ring: var(--blue-400);
+  --primary-bg: #ededeb;
+  --primary-ink: var(--stone-925);
+
+  --good-ink: #4ade80;
+  --bad-ink: #ff8a80;
+  --warn-ink: #fbbf24;
+
+  --critical-surface: color-mix(in srgb, var(--status-critical) 8%, var(--surface));
+  --critical-line: color-mix(in srgb, var(--status-critical) 40%, var(--line));
+  --critical-ink-muted: color-mix(in srgb, #ff8a80 35%, var(--ink-muted));
+  --critical-chip: color-mix(in srgb, var(--status-critical) 20%, transparent);
+  --warning-surface: color-mix(in srgb, var(--status-warning) 7%, var(--surface));
+  --warning-line: color-mix(in srgb, var(--status-warning) 35%, var(--line));
+  --warning-ink-muted: color-mix(in srgb, #fbbf24 30%, var(--ink-muted));
+  --warning-chip: color-mix(in srgb, var(--status-warning) 18%, transparent);
+  --good-chip: color-mix(in srgb, var(--status-good) 18%, transparent);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 18px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 250, 0.06);
+  --shadow-drawer: -24px 0 60px -20px rgba(0, 0, 0, 0.7);
+  --overlay: rgba(0, 0, 0, 0.55);
+
+  --chart-grid: #252523;
+  --chart-axis: #3d3c39;
+  --chart-weekend: rgba(255, 255, 250, 0.028);
+  --chart-band: color-mix(in srgb, var(--status-critical) 10%, transparent);
+  --deemph: #4b4a46;
+
+  --tracker-normal: color-mix(in srgb, var(--ink) 15%, var(--surface));
+  --tracker-missing-stripe: color-mix(in srgb, var(--ink) 20%, transparent);
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}

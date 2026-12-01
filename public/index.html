@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service health · morning check</title>
+  <meta name="description" content="What is broken, what is getting worse, and what it costs, across eight services.">
+  <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)">
+  <script>
+    // Set the theme before first paint so there is no flash of the wrong one.
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('theme') || 'system'; } catch (e) {}
+      var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.dataset.themePref = pref;
+    })();
+  </script>
+  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23181716'/%3E%3Cpath d='M26 16h-3a2 2 0 0 0-1.9 1.5l-2.1 7.4a.3.3 0 0 1-.6 0L13.6 7.1a.3.3 0 0 0-.6 0l-2.1 7.4A2 2 0 0 1 9 16H6' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="chrome" data-modal-inert>
+    <header class="app-bar">
+      <div class="container app-bar__inner">
+        <a class="brand" href="/" aria-label="Service health: reset to the default view">
+          <span class="brand__mark"><span data-icon="activity" data-size="15"></span></span>
+          <span class="brand__name">Service health</span>
+        </a>
+        <span class="app-bar__meta" id="data-freshness"><span data-icon="calendar" data-size="14"></span><span>Loading…</span></span>
+        <div class="app-bar__actions">
+          <button type="button" class="btn btn--secondary btn--command" id="command-trigger" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" data-tooltip="Command menu">
+            <span data-icon="search"></span>
+            <span class="btn__text">Jump to…</span>
+            <kbd id="command-kbd">Ctrl K</kbd>
+            <span class="sr-only">Command menu</span>
+          </button>
+          <button type="button" class="btn btn--icon" id="copy-link" aria-label="Copy link to this view" data-tooltip="Copy link to this view">
+            <span data-icon="link"></span>
+          </button>
+          <button type="button" class="btn btn--icon" id="theme-toggle" aria-label="Theme: system" data-tooltip="Theme: system">
+            <span data-icon="monitor"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="filter-bar" role="search" aria-label="Filters">
+      <div class="container filter-bar__inner">
+        <button type="button" class="btn btn--secondary btn--filter" id="period-trigger" aria-haspopup="dialog" aria-controls="period-popover">
+          <span data-icon="calendar"></span>
+          <span id="period-label">Last 7 days</span>
+          <span class="btn__hint mono" id="period-range"></span>
+          <span data-icon="chevron-down" data-size="14"></span>
+        </button>
+        <button type="button" class="btn btn--secondary btn--filter" id="services-trigger" aria-haspopup="dialog" aria-controls="services-popover">
+          <span data-icon="server"></span>
+          <span id="services-label">All services</span>
+          <span class="count" id="services-count">8</span>
+          <span data-icon="chevron-down" data-size="14"></span>
+        </button>
+        <label class="input">
+          <span data-icon="search" data-size="15"></span>
+          <span class="sr-only">Filter services by name or region</span>
+          <input type="search" id="search" placeholder="Filter by name or region" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+          <kbd>/</kbd>
+        </label>
+        <button type="button" class="btn btn--ghost" id="reset" hidden><span data-icon="rotate-ccw" data-size="14"></span>Reset</button>
+        <p class="filter-bar__note" id="filter-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <main id="main" class="container page" data-modal-inert>
+    <div id="error" class="callout" role="alert" hidden></div>
+
+    <div class="overview">
+      <div class="overview__main">
+        <section class="brief" aria-labelledby="brief-title">
+          <h1 class="brief__title" id="brief-title">Loading the morning check…</h1>
+          <p class="brief__lead" id="brief-lead"></p>
+          <p class="brief__meta" id="brief-meta"></p>
+        </section>
+
+        <section class="attention" id="attention" aria-labelledby="attention-title" hidden>
+          <div class="section__head">
+            <h2 id="attention-title">Needs attention</h2>
+            <p class="section__note" id="attention-note"></p>
+          </div>
+          <div class="incidents" id="attention-list" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <div class="overview__side">
+      <section class="panel fleet" aria-labelledby="fleet-title">
+        <header class="fleet__head">
+          <h2 id="fleet-title">Daily health</h2>
+          <p class="fleet__note" id="fleet-note"></p>
+        </header>
+        <ul class="fleet__rows" id="fleet-rows"></ul>
+        <div class="fleet__axis" id="fleet-axis" aria-hidden="true"></div>
+        <footer class="fleet__legend" id="fleet-legend">
+          <span><i class="swatch swatch--normal"></i>Normal</span>
+          <span><i class="swatch swatch--elevated"></i>Elevated</span>
+          <span><i class="swatch swatch--critical"></i>Critical</span>
+          <span><i class="swatch swatch--missing"></i>No data</span>
+          <span class="fleet__legend-note">Faded days are outside the selected period</span>
+        </footer>
+      </section>
+
+      <section class="panel glance" aria-labelledby="glance-title">
+        <header class="glance__head">
+          <h2 id="glance-title">Data quality</h2>
+          <a class="glance__link" href="#quality">How each was handled<span data-icon="arrow-right" data-size="14"></span></a>
+        </header>
+        <p class="glance__flow" id="glance-flow"></p>
+        <ul class="glance__list" id="glance-list"></ul>
+      </section>
+      </div>
+    </div>
+
+    <section class="section" aria-labelledby="kpi-title">
+      <div class="section__head">
+        <h2 id="kpi-title">Key numbers</h2>
+        <p class="section__note" id="period-note"></p>
+      </div>
+      <div class="panel kpis" id="kpis"></div>
+    </section>
+
+    <section class="panel section" id="trend" aria-labelledby="chart-title">
+      <header class="panel__head">
+        <div>
+          <h2 id="chart-title">Daily error rate</h2>
+          <p class="panel__sub" id="chart-sub"></p>
+        </div>
+        <div class="panel__tools">
+          <div class="segmented" role="tablist" aria-label="Metric shown in the chart" id="metric-switch">
+            <button type="button" role="tab" data-metric="errorRate" aria-selected="true" aria-controls="chart"><span class="tab-long">Error rate</span><span class="tab-short">Errors</span></button>
+            <button type="button" role="tab" data-metric="p95" aria-selected="false" aria-controls="chart"><span class="tab-long">p95 latency</span><span class="tab-short">p95</span></button>
+            <button type="button" role="tab" data-metric="requests" aria-selected="false" aria-controls="chart">Requests</button>
+            <button type="button" role="tab" data-metric="cost" aria-selected="false" aria-controls="chart">Spend</button>
+          </div>
+          <button type="button" class="btn btn--icon" id="chart-table-toggle" aria-pressed="false" aria-controls="chart-table" aria-label="Show the chart as a table" data-tooltip="Show as table">
+            <span data-icon="table-2"></span>
+          </button>
+        </div>
+      </header>
+      <div class="legend" id="legend" role="group" aria-label="Series: point to highlight, click to keep highlighted"></div>
+      <div class="chart" id="chart" role="tabpanel" aria-labelledby="chart-title"></div>
+      <div id="chart-table" hidden></div>
+      <p class="caption" id="chart-caption"></p>
+    </section>
+
+    <section class="panel section" id="services" aria-labelledby="services-title">
+      <header class="panel__head">
+        <div>
+          <h2 id="services-title">Services</h2>
+          <p class="panel__sub" id="services-sub"></p>
+        </div>
+      </header>
+      <div class="table-scroll">
+        <table class="table services-table" id="services-table"></table>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="panel section" id="quality" aria-labelledby="quality-title">
+        <header class="panel__head">
+          <div>
+            <h2 id="quality-title">Data quality</h2>
+            <p class="panel__sub">What was wrong with the raw file and how each problem was handled. Nothing was guessed.</p>
+          </div>
+          <a class="btn btn--ghost btn--sm" href="/api/quality"><span data-icon="file-down" data-size="14"></span>JSON</a>
+        </header>
+        <dl class="stats" id="quality-stats"></dl>
+        <ol class="issues" id="quality-list"><li class="empty">Loading…</li></ol>
+      </section>
+
+      <aside class="panel section method" aria-labelledby="method-title">
+        <h2 id="method-title">How “needs attention” decides</h2>
+        <p class="panel__sub">Plain rules, so anyone can check a verdict by hand.</p>
+        <dl class="rules" id="rules"></dl>
+      </aside>
+    </div>
+
+    <details class="panel section records" id="records">
+      <summary class="records__summary">
+        <span data-icon="chevron-right"></span>
+        <h2>Daily records</h2>
+        <span class="panel__sub" id="records-count"></span>
+      </summary>
+      <div class="records__body">
+        <div class="records__tools">
+          <p class="panel__sub">The cleaned rows behind every number on this page, newest first.</p>
+          <a class="btn btn--secondary btn--sm" id="csv-link" href="/api/usage?format=csv" download><span data-icon="download" data-size="14"></span>Download CSV</a>
+        </div>
+        <div class="table-scroll">
+          <table class="table table--dense" id="records-table"></table>
+        </div>
+      </div>
+    </details>
+
+    <footer class="page-footer">
+      <span id="footer-source">Source: service-usage.json</span>
+      <span>API: <a href="/api">/api</a> · <a href="/api/summary">summary</a> · <a href="/api/usage">usage</a> · <a href="/api/quality">quality</a></span>
+    </footer>
+  </main>
+
+  <!-- Period picker -->
+  <div class="floating menu period" id="period-popover" role="dialog" aria-label="Choose a period" hidden>
+    <div class="period__options" role="radiogroup" aria-label="Presets" id="period-options"></div>
+    <form class="period__custom" id="period-form" novalidate>
+      <p class="menu__title">Custom range</p>
+      <div class="period__fields">
+        <label class="field">From<input type="date" id="from" name="from" aria-describedby="period-error"></label>
+        <label class="field">To<input type="date" id="to" name="to" aria-describedby="period-error"></label>
+      </div>
+      <p class="field-error" id="period-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn--primary period__apply">Apply range</button>
+    </form>
+  </div>
+
+  <!-- Services picker -->
+  <div class="floating menu services-menu" id="services-popover" role="dialog" aria-label="Choose services" hidden>
+    <label class="menu__search">
+      <span data-icon="search" data-size="15"></span>
+      <span class="sr-only">Find a service</span>
+      <input type="text" id="services-find" placeholder="Find a service" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="menu__list" id="services-options" role="group" aria-label="Services to include"></div>
+    <div class="menu__foot">
+      <span class="menu__foot-note" id="services-foot"></span>
+      <button type="button" class="btn btn--ghost btn--sm" id="services-all">Select all</button>
+    </div>
+  </div>
+
+  <!-- Service detail drawer -->
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer__overlay"></div>
+    <section class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title" tabindex="-1">
+      <div class="drawer__handle" aria-hidden="true"></div>
+      <header class="drawer__head">
+        <span class="drawer__status"></span>
+        <div>
+          <h2 class="drawer__title" id="drawer-title"></h2>
+          <p class="drawer__subtitle"></p>
+        </div>
+        <div class="drawer__nav">
+          <button type="button" class="btn btn--icon" id="drawer-prev" aria-label="Previous service" aria-keyshortcuts="K" data-tooltip="Previous service · K"><span data-icon="chevron-up"></span></button>
+          <button type="button" class="btn btn--icon" id="drawer-next" aria-label="Next service" aria-keyshortcuts="J" data-tooltip="Next service · J"><span data-icon="chevron-down"></span></button>
+          <button type="button" class="btn btn--icon" data-close aria-label="Close details" data-tooltip="Close · Esc"><span data-icon="x"></span></button>
+        </div>
+      </header>
+      <div class="drawer__body"></div>
+      <footer class="drawer__foot"></footer>
+    </section>
+  </div>
+
+  <!-- Command menu -->
+  <div class="cmdk" id="cmdk" hidden>
+    <div class="cmdk__overlay"></div>
+    <div class="cmdk__panel" role="dialog" aria-modal="true" aria-label="Command menu">
+      <div class="cmdk__input">
+        <span data-icon="search" data-size="18"></span>
+        <input type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-label="Search commands" placeholder="Jump to a service, period or action…" autocomplete="off" spellcheck="false">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="cmdk__list" id="cmdk-list" role="listbox" aria-label="Commands"></ul>
+      <div class="cmdk__foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> Move</span>
+        <span><kbd>↵</kbd> Select</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <section class="toaster" aria-label="Notifications" aria-live="polite">
+    <ol id="toasts"></ol>
+  </section>
+</body>
+</html>
